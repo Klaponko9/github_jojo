@@ -1,11 +1,106 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <title>Авторизация Firebase</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 100px;
+      background: #f2f2f2;
+    }
+
+    button {
+      padding: 12px 25px;
+      margin: 10px;
+      cursor: pointer;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+    }
+
+    #google {
+      background: #4285F4;
+      color: white;
+    }
+
+    #github {
+      background: #222;
+      color: white;
+    }
+  </style>
 </head>
-<body bgcolor="#FFE1CC">
+<body>
   <div><a href="index.html">главная страница</a></div>
+
+  <h1>Авторизация</h1>
+
+  <button id="google">Войти через Google</button>
+  <button id="github">Войти через GitHub</button>
+
+  <p id="result"></p>
+
+  <button id="logout" style="display:none;">Выйти</button>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCycxua_pRDJrVG2dMGWOJ83HoaE2HD75Q",
+      authDomain: "hihi098-7b726.firebaseapp.com",
+      projectId: "hihi098-7b726",
+      storageBucket: "hihi098-7b726.firebasestorage.app",
+      messagingSenderId: "706763442173",
+      appId: "1:706763442173:web:e92ef9cced82f422e2fb94"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    const googleProvider = new firebase.auth.GoogleAuthProvider();
+    const githubProvider = new firebase.auth.GithubAuthProvider();
+    document.getElementById("google").onclick = async () => {
+  try {
+    await auth.signInWithRedirect(googleProvider);
+  } catch (error) {
+    document.getElementById("result").textContent = error.message;
+  }
+};
+
+document.getElementById("github").onclick = async () => {
+  try {
+    await auth.signInWithRedirect(githubProvider);
+  } catch (error) {
+    document.getElementById("result").textContent = error.message;
+  }
+}
+
+    document.getElementById("logout").onclick = async () => {
+      await auth.signOut();
+    };
+
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        document.getElementById("result").textContent =
+          "Вы вошли: " + user.displayName + " (" + user.email + ")";
+
+        document.getElementById("logout").style.display = "inline-block";
+        document.getElementById("google").style.display = "none";
+        document.getElementById("github").style.display = "none";
+      } else {
+        document.getElementById("result").textContent = "Вы не авторизованы";
+
+        document.getElementById("logout").style.display = "none";
+        document.getElementById("google").style.display = "inline-block";
+        document.getElementById("github").style.display = "inline-block";
+      }
+    });
+  </script>
+
 </body>
 </html>
