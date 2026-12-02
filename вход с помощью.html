@@ -100,7 +100,16 @@ document.getElementById("github").onclick = async () => {
         document.getElementById("github").style.display = "inline-block";
       }
     });
+        // ДОБАВЛЕНО: Проверка результата после возврата с GitHub/Google
+    auth.getRedirectResult().then((result) => {
+      if (result.user) {
+        // Если вход прошёл успешно, код onAuthStateChanged выше сам покажет имя и кнопку выхода
+        console.log("Успешный вход после редиректа:", result.user.displayName);
+      }
+    }).catch((error) => {
+      // Если произошла ошибка при редиректе, покажем её
+      document.getElementById("result").textContent = "Ошибка при входе: " + error.message;
+    });
   </script>
-
 </body>
 </html>
