@@ -31,6 +31,13 @@
       background: #222;
       color: white;
     }
+    
+    #result {
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+      margin: 20px 0;
+    }
   </style>
 </head>
 <body>
@@ -43,11 +50,12 @@
 
   <p id="result"></p>
 
-  <button id="logout" style="display:none;">Выйти</button>
+  <button id="logout" style="display:none; background: #dc3545; color: white;">Выйти</button>
 
-  <!-- Firebase -->
+  <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
     const firebaseConfig = {
@@ -56,59 +64,84 @@
       projectId: "hihi098-7b726",
       storageBucket: "hihi098-7b726.firebasestorage.app",
       messagingSenderId: "706763442173",
-      appId: "1:706763442173:web:e92ef9cced82f422e2fb94"
+      appId: "1:706763442173:web:e92ef9cced82f422e2fb94",
+      databaseURL: "https://hihi098-7b726-default-rtdb.firebaseio.com/" 
     };
 
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
+    const db = firebase.database(); // Подключаем базу данных
 
     const googleProvider = new firebase.auth.GoogleAuthProvider();
     const githubProvider = new firebase.auth.GithubAuthProvider();
-    document.getElementById("google").onclick = async () => {
-  try {
-    await auth.signInWithRedirect(googleProvider);
-  } catch (error) {
-    document.getElementById("result").textContent = error.message;
-  }
-};
 
-document.getElementById("github").onclick = async () => {
-  try {
-    await auth.signInWithRedirect(githubProvider);
-  } catch (error) {
-    document.getElementById("result").textContent = error.message;
-  }
-}
+    const resultEl = document.getElementById("result");
+    
+    // Флаг: был ли это возврат после редиректа
+    let justLoggedIn = false;
+
+    document.getElementById("google").onclick = async () => {
+      try {
+        await auth.signInWithRedirect(googleProvider);
+      } catch (error) {
+        resultEl.textContent = error.message;
+      }
+    };
+
+    document.getElementById("github").onclick = async () => {
+      try {
+        await auth.signInWithRedirect(githubProvider);
+      } catch (error) {
+        resultEl.textContent = error.message;
+      }
+    };
 
     document.getElementById("logout").onclick = async () => {
       await auth.signOut();
     };
 
+    // 1) Сначала обрабатываем возврат после редиректа
+    auth.getRedirectResult()
+      .then((result) => {
+        if (result.user) {
+          justLoggedIn = true; // Запоминаем, что только что вошли
+        }
+      })
+      .catch((error) => {
+        resultEl.textContent = "Ошибка при входе: " + error.message;
+      });
+
+    // 2) Следим за состоянием авторизации
     auth.onAuthStateChanged(user => {
       if (user) {
-        document.getElementById("result").textContent =
-          "Вы вошли: " + user.displayName + " (" + user.email + ")";
+        // Сохраняем данные в базу данных Firebase
+        db.ref('users/' + user.uid).set({
+          name: user.displayName,
+          email: user.email,
+          lastLogin: Date.now()
+        });
 
+        // Показываем плашку
+        if (justLoggedIn) {
+          resultEl.textContent = "✅ Успешный вход! " + user.displayName + " (" + user.email + ")";
+          resultEl.style.color = "green";
+        } else {
+          resultEl.textContent = "Вы вошли: " + user.displayName + " (" + user.email + ")";
+          resultEl.style.color = "#333";
+        }
+        
         document.getElementById("logout").style.display = "inline-block";
         document.getElementById("google").style.display = "none";
         document.getElementById("github").style.display = "none";
       } else {
-        document.getElementById("result").textContent = "Вы не авторизованы";
-
+        resultEl.textContent = "Вы не авторизованы";
+        resultEl.style.color = "#333";
+        justLoggedIn = false;
+        
         document.getElementById("logout").style.display = "none";
         document.getElementById("google").style.display = "inline-block";
         document.getElementById("github").style.display = "inline-block";
       }
-    });
-        // ДОБАВЛЕНО: Проверка результата после возврата с GitHub/Google
-    auth.getRedirectResult().then((result) => {
-      if (result.user) {
-        // Если вход прошёл успешно, код onAuthStateChanged выше сам покажет имя и кнопку выхода
-        console.log("Успешный вход после редиректа:", result.user.displayName);
-      }
-    }).catch((error) => {
-      // Если произошла ошибка при редиректе, покажем её
-      document.getElementById("result").textContent = "Ошибка при входе: " + error.message;
     });
   </script>
 </body>
